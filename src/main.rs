@@ -11,12 +11,11 @@ use std::path::Path;
 mod css;
 mod font;
 mod html;
+mod js;
 mod layout;
 mod mock;
 mod paint;
 mod style;
-
-use pest::Parser;
 
 fn main() {
     let yaml = load_yaml!("cli.yml");
@@ -32,7 +31,8 @@ fn main() {
         file.read_to_string(&mut content).unwrap();
         content
     };
-    let html = read_source(matches.value_of("html"), "examples/test.html");
+    let html_path = matches.value_of("html").unwrap_or("examples/test.html");
+    let html = read_source(Some(html_path), "examples/test.html");
     let css = read_source(matches.value_of("css"), "examples/test.css");
 
     let initial_containing_block = layout::Dimensions {
@@ -47,7 +47,15 @@ fn main() {
         margin: Default::default(),
     };
 
-    let root_node = html::parse_nodes(html.as_str());
+    let mut root_node = html::parse_nodes(html.as_str());
+    if let Err(error) = js::run_scripts_and_click(
+        &mut root_node,
+        Some(Path::new(html_path)),
+        matches.value_of("click"),
+    ) {
+        eprintln!("JavaScript error: {:#}", error);
+        std::process::exit(1);
+    }
     let stylesheet = css::parse_css(css.as_str());
     // println!("{:?}", stylesheet);
     let style_root = style::style_tree(&root_node, &stylesheet);

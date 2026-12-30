@@ -1,0 +1,10 @@
+[package]
+name = "fontdue"
+version = "0.5.2"
+edition = "2018"
+license = "MIT"
+repository = "https://github.com/mooman219/fontdue"
+
+[dependencies]
+hashbrown = "0.9"
+ttf-parser = { version = "0.12", default-features = false }

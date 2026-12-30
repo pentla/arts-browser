@@ -1,21 +1,27 @@
 WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
-text = @{ (ASCII_ALPHANUMERIC | "!" | "?" | "~" | "^" | "=" | "'" | "\"" | ":" | ";" | "|" | "@" | ",")+ }
+text = @{ (!"<" ~ ANY)+ }
+contents = ${ (script | element | text)* }
 
 elementName = @{ ASCII_ALPHANUMERIC+ }
-element = {
+element = !{
     "<" ~ elementName ~ elementAttr* ~ ">"
-    ~ (element | text)*
+    ~ contents
     ~ "</" ~ elementName ~ ">"
 }
 
-attrName = @{ ASCII_ALPHANUMERIC+ }
-attrValue = @{ (ASCII_ALPHANUMERIC | "!" | "?" | "~" | "^" | "=" | "'" | ":" | ";" | "|" | "@")+ }
+attrName = @{ (ASCII_ALPHANUMERIC | "-" | "_")+ }
+attrValue = @{ (!("\"" | "<" | ">") ~ ANY)* }
 elementAttr = {
     attrName ~ "=\"" ~ attrValue ~ "\""
 }
 
 html = _{
     SOI
+    ~ doctype?
     ~ element
     ~ EOI
 }
+doctype = _{ "<!" ~ ^"doctype" ~ ^"html" ~ ">" }
+script = ${ script_open ~ script_source ~ "</" ~ ^"script" ~ ">" }
+script_open = !{ "<" ~ ^"script" ~ &(">" | " " | "\t" | "\r" | "\n") ~ elementAttr* ~ ">" }
+script_source = @{ (!^"</script>" ~ ANY)* }
