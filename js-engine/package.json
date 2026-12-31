@@ -1,0 +1,20 @@
+{
+  "name": "arts-browser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node scripts/check.mjs",
+    "serve:fixtures": "node scripts/serve.mjs",
+    "demo": "node scripts/demo.mjs",
+    "test:core": "node scripts/run-core.mjs",
+    "diagnose:react": "node scripts/react-diagnostic.mjs",
+    "diagnose:react:shared": "node scripts/react-shared-diagnostic.mjs",
+    "demo:react": "node scripts/react-demo.mjs",
+    "compare:cra": "node scripts/cra-compare.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

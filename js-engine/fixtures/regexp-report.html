@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Owned regexp protocol integration</title></head>
+<body>
+  <h1>RegExp report</h1>
+  <p id="source"></p>
+  <p id="report"></p>
+  <p id="normalized"></p>
+  <p id="details"></p>
+  <button id="advance">Next sample</button>
+  <script>
+    var samples = [" alpha:2, beta:5 ", "gamma:10", "oops, delta:4", ""];
+    var step = 0;
+    var state;
+    var calls = {split: 0, search: 0, replace: 0};
+    var pairPattern = /^([a-z]+):(\d+)$/i;
+    var digits = /\d/g;
+    var labels = /[a-z]+/gi;
+    var boundaries = /(?:)/g;
+    var separator = {};
+    separator[Symbol.split] = function (text, limit) {
+      calls.split++;
+      return String(text).split(/\s*,\s*/, limit);
+    };
+    var finder = {};
+    finder[Symbol.search] = function (text) {
+      calls.search++;
+      return String(text).search(digits);
+    };
+    var normalizer = {};
+    normalizer[Symbol.replace] = function (text, prefix) {
+      calls.replace++;
+      return String(text).replace(/[a-z]+/gi, function (word) {
+        return prefix + word.toUpperCase();
+      });
+    };
+    function renderReport() {
+      var raw = samples[step % samples.length];
+      var pairs = [], total = 0, valid = true;
+      raw.trim().split(separator).forEach(function (field) {
+        var parsed = field.match(pairPattern);
+        if (!parsed) { valid = false; return; }
+        total += Number(parsed[2]);
+        pairs.push(field.replace(pairPattern, "$1=$2").replace(/[a-z]+/gi, function (name) {
+          return name.toUpperCase();
+        }));
+      });
+      digits.lastIndex = 999;
+      state = Object.freeze({pairs: Object.freeze(pairs), total: total, valid: valid,
+        first: raw.search(finder), labels: (raw.match(labels) || []).length,
+        empty: raw.match(boundaries).length});
+      document.getElementById("source").textContent = raw;
+      document.getElementById("report").textContent = (valid ? pairs.join("|") : "invalid") + " total=" + total;
+      document.getElementById("normalized").textContent = raw.replace(normalizer, "#");
+      document.getElementById("details").textContent = "first=" + state.first + " labels=" + state.labels + " empty=" + state.empty;
+    }
+    document.getElementById("advance").addEventListener("click", function () {
+      step++;
+      renderReport();
+    });
+    renderReport();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Real React list and conditional view</title></head>
+<body>
+<div id="app"></div>
+<script src="vendor/react-18.2.0/react.development.js"></script>
+<script src="vendor/react-18.2.0/react-dom.development.js"></script>
+<script>
+  function Workbench() {
+    var rows = React.useState([{id:1}, {id:2}]);
+    var serial = React.useState(3);
+    var visible = React.useState(true);
+    var actions = React.useState(0);
+    function count() { actions[1](function (value) { return value + 1; }); }
+    function add() {
+      rows[1](function (values) { return values.concat({id:serial[0]}); });
+      serial[1](serial[0] + 1);
+      count();
+    }
+    function remove() { rows[1](function (values) { return values.slice(1); }); count(); }
+    function rotate() {
+      rows[1](function (values) { return values.length > 1 ? values.slice(1).concat(values[0]) : values; });
+      count();
+    }
+    function toggle() { visible[1](function (value) { return !value; }); count(); }
+    return React.createElement("section", null,
+      React.createElement("h1", null, "React workbench"),
+      React.createElement("button", {id:"add", onClick:add}, "Add"),
+      React.createElement("button", {id:"remove", onClick:remove}, "Remove first"),
+      React.createElement("button", {id:"rotate", onClick:rotate}, "Rotate"),
+      React.createElement("button", {id:"toggle", onClick:toggle}, "Toggle details"),
+      React.createElement("p", {id:"actions"}, "Actions: " + actions[0]),
+      visible[0] ? React.createElement("p", {id:"details"}, "Details visible") : null,
+      React.createElement("ul", {id:"items"}, rows[0].map(function (row) {
+        return React.createElement("li", {key:row.id, id:"item-" + row.id}, "Item " + row.id);
+      }))
+    );
+  }
+  var root = ReactDOM.createRoot(document.getElementById("app"));
+  root.render(React.createElement(Workbench));
+</script>
+</body>
+</html>
