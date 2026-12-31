@@ -1,0 +1,30 @@
+{
+  "commit": "6254386531d263688ccfa542d0e628fbc0de0b28",
+  "files": {
+    "App.css": {
+      "url": "https://raw.githubusercontent.com/facebook/create-react-app/6254386531d263688ccfa542d0e628fbc0de0b28/packages/cra-template/template/src/App.css",
+      "sha256": "c5ac42e56bf8c34eb741d752bc879144f186d7ca0a48fcbb73b967177f7a9240",
+      "bytes": 564
+    },
+    "index.css": {
+      "url": "https://raw.githubusercontent.com/facebook/create-react-app/6254386531d263688ccfa542d0e628fbc0de0b28/packages/cra-template/template/src/index.css",
+      "sha256": "daf22c296c801d3d533083361cc59fbdc22e5bfe528aa4bad1973b54cc5448a4",
+      "bytes": 366
+    },
+    "logo.svg": {
+      "url": "https://raw.githubusercontent.com/facebook/create-react-app/6254386531d263688ccfa542d0e628fbc0de0b28/packages/cra-template/template/src/logo.svg",
+      "sha256": "6000b0e9b0b05b3f112de04f0d039768a1db63588ff9b6ef7099dbd71632f383",
+      "bytes": 2632
+    },
+    "LICENSE": {
+      "url": "https://raw.githubusercontent.com/facebook/create-react-app/6254386531d263688ccfa542d0e628fbc0de0b28/LICENSE",
+      "sha256": "f657f99d3fb9647db92628e96007aabb46e5f04f33e49999075aab8e250ca7ce",
+      "bytes": 1080
+    },
+    "App.jsx": {
+      "url": "https://raw.githubusercontent.com/facebook/create-react-app/6254386531d263688ccfa542d0e628fbc0de0b28/packages/cra-template/template/src/App.js",
+      "sha256": "e1443abec20fe3ddc4048e0da242ef662956c2bdb8ae39d9cb1e7929c1e45d30",
+      "bytes": 528
+    }
+  }
+}

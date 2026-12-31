@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Owned primitive integration</title></head>
+<body>
+  <h1>Primitive report</h1>
+  <p id="report"></p>
+  <p id="shape"></p>
+  <button id="advance">Advance</button>
+  <script>
+    var rows = [{label: " a ", value: new Number(2)}, {label: " b ", value: new Number(4)}];
+    var context = {offset: 1};
+    var state;
+    function format(row) {
+      return row.label.trim().toUpperCase() + "=" + (Number(row.value) + this.offset);
+    }
+    function render() {
+      state = Object.freeze({values: rows.map(format.bind(context))});
+      var key = {toString: function () { return "report"; }};
+      document.getElementById(String(key)).textContent = state.values.join("|");
+      document.getElementById("shape").textContent = Object.keys(Object("ab")).join(",") + ":" + String(Boolean(state.values.length));
+    }
+    document.getElementById("advance").addEventListener("click", function () {
+      context.offset += 1;
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
