@@ -5,6 +5,7 @@ use crate::style::StyledNode;
 pub struct LayoutBox<'a> {
     pub dimensions: Dimensions,
     pub box_type: BoxType<'a>,
+    pub glyphs: Vec<super::inline::Glyph>,
     pub children: Vec<LayoutBox<'a>>,
 }
 
@@ -14,6 +15,7 @@ impl<'a> LayoutBox<'a> {
             box_type,
             dimensions: Default::default(),
             children: vec![],
+            glyphs: vec![],
         }
     }
     //
@@ -48,7 +50,33 @@ impl<'a> LayoutBox<'a> {
         }
     }
 
-    // FIXME: inline-block独自の位置調整をする
+    pub fn position(&self) -> Option<String> {
+        match self.box_type {
+            BoxType::BlockNode(style) | BoxType::InlineNode(style) => match style.value("position")
+            {
+                Some(crate::css::Value::Keyword(value))
+                    if value == "relative" || value == "absolute" =>
+                {
+                    Some(value)
+                }
+                _ => None,
+            },
+            BoxType::AnonymouseBlock => None,
+        }
+    }
+
+    pub fn translate(&mut self, x: f32, y: f32) {
+        self.dimensions.content.x += x;
+        self.dimensions.content.y += y;
+        for glyph in &mut self.glyphs {
+            glyph.x += x;
+            glyph.baseline += y;
+        }
+        for child in &mut self.children {
+            child.translate(x, y);
+        }
+    }
+
     fn layout_inline(&mut self, containing_block: Dimensions) {
         self.layout_block(containing_block);
     }

@@ -2,7 +2,6 @@ mod background;
 mod border;
 mod canvas;
 mod entity;
-mod font;
 mod paint;
 mod utils;
 

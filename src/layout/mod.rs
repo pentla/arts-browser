@@ -1,6 +1,7 @@
 mod anonymouse_block;
 mod block;
 mod entity;
+mod inline;
 mod layout;
 pub mod layout_box;
 pub use crate::layout::entity::{BoxType, Dimensions, Rect};

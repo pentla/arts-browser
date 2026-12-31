@@ -30,35 +30,40 @@ fn parse_element(rule: Pair<Rule>) -> Element {
                     element.element_data.name = element_type(item.as_str());
                 }
             }
-            Rule::element => {
-                let child_element = parse_element(item);
-                element.children.push(child_element);
-            }
-            Rule::text => {
-                let mut text_element = Element::new(String::from("text"));
-                text_element.element_data.text = item.as_str().to_string();
-                element.children.push(text_element);
-            }
-            Rule::elementAttr => {
-                let mut attr_name = "";
-                let mut attr_value = "";
-                for attribute in item.into_inner() {
-                    match attribute.as_rule() {
-                        Rule::attrName => {
-                            attr_name = attribute.as_str();
+            Rule::contents => {
+                for child in item.into_inner() {
+                    match child.as_rule() {
+                        Rule::element => element.children.push(parse_element(child)),
+                        Rule::script => {
+                            let mut script = Element::new("script".into());
+                            let mut parts = child.into_inner();
+                            for attribute in parts.next().unwrap().into_inner() {
+                                set_attribute(&mut script, attribute);
+                            }
+                            script.element_data.text = parts.next().unwrap().as_str().into();
+                            element.children.push(script);
                         }
-                        Rule::attrValue => {
-                            attr_value = attribute.as_str();
+                        Rule::text => {
+                            let mut text_element = Element::new(String::from("text"));
+                            text_element.element_data.text = child.as_str().to_string();
+                            element.children.push(text_element);
                         }
                         _ => {}
                     }
                 }
-                element.set_attr(attr_name, attr_value);
             }
+            Rule::elementAttr => set_attribute(&mut element, item),
             _ => {}
         }
     }
     element
+}
+
+fn set_attribute(element: &mut Element, attribute: Pair<Rule>) {
+    let mut parts = attribute.into_inner();
+    let name = parts.next().unwrap().as_str().to_ascii_lowercase();
+    let value = parts.next().unwrap().as_str();
+    element.set_attr(&name, value);
 }
 
 #[test]
@@ -97,8 +102,10 @@ fn test_parse() {
     );
     assert_eq!(result4.element_data.name, ElementType::Div);
     // // 直下にspanがあるかどうか
-    assert_eq!(result4.children.len(), 1);
-    assert_eq!(result4.children[0].element_data.name, ElementType::H1);
+    assert!(result4
+        .children
+        .iter()
+        .any(|child| child.element_data.name == ElementType::H1));
     // // spanのさらに下にtextがあるか
     assert_eq!(result4.children[0].children.len(), 1);
     assert_eq!(
@@ -107,7 +114,7 @@ fn test_parse() {
     );
 
     // 兄弟要素がある場合
-    let result5 = parse_nodes(
+    let mut result5 = parse_nodes(
         "
     <html>
         <body>
@@ -119,6 +126,16 @@ fn test_parse() {
     </html>
     ",
     );
+    fn remove_whitespace(element: &mut Element) {
+        element.children.retain(|child| {
+            child.element_data.name != ElementType::Text
+                || !child.element_data.text.trim().is_empty()
+        });
+        for child in &mut element.children {
+            remove_whitespace(child);
+        }
+    }
+    remove_whitespace(&mut result5);
     assert_eq!(result5.element_data.name, ElementType::Html);
     assert_eq!(result5.children[0].element_data.name, ElementType::Body);
     assert_eq!(

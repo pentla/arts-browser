@@ -78,77 +78,78 @@ pub struct Declaration {
     pub value: Value,
 }
 
-fn get_px(input: &str) -> Result<f32> {
-    if !input.contains("px") {
-        return Err(anyhow::anyhow!("padding not px;"));
+fn get_px(input: &str) -> Option<f32> {
+    if input == "0" {
+        return Some(0.0);
     }
-    let remove_px = input.replace("px", "");
-    let float: f32 = remove_px.parse().unwrap();
-    Ok(float)
+    input
+        .strip_suffix("px")?
+        .parse::<f32>()
+        .ok()
+        .filter(|value| value.is_finite())
 }
 
 impl Declaration {
     pub fn new(prop: &str, val: &str) -> Result<Declaration> {
         let property = property_type(prop);
         let value: Value = match property {
-            Property::Padding => {
-                let px = get_px(val);
-                match px {
-                    Ok(px) => Value::Length(px, Unit::Px),
-                    Err(err) => Value::Keyword(val.to_string()),
+            Property::Margin
+            | Property::MarginTop
+            | Property::MarginLeft
+            | Property::MarginRight
+            | Property::MarginBottom => match get_px(val) {
+                Some(px) => Value::Length(px, Unit::Px),
+                None => Value::Keyword(val.to_string()),
+            },
+            Property::Width | Property::Height if val == "auto" => Value::Keyword(val.to_string()),
+            Property::Width | Property::MinWidth | Property::MaxWidth => {
+                match val.strip_suffix('%') {
+                    Some(number) => match number.parse::<f32>() {
+                        Ok(value) if value.is_finite() && value >= 0.0 => Value::Percentage(value),
+                        _ => Value::Undefined,
+                    },
+                    None => match get_px(val) {
+                        Some(px) if px >= 0.0 => Value::Length(px, Unit::Px),
+                        _ => Value::Undefined,
+                    },
                 }
             }
-            Property::Margin => {
-                let px = get_px(val);
-                match px {
-                    Ok(px) => Value::Length(px, Unit::Px),
-                    Err(err) => Value::Keyword(val.to_string()),
+            Property::Padding
+            | Property::PaddingTop
+            | Property::PaddingRight
+            | Property::PaddingBottom
+            | Property::PaddingLeft
+            | Property::BorderWidth
+            | Property::BorderTopWidth
+            | Property::BorderRightWidth
+            | Property::BorderBottomWidth
+            | Property::BorderLeftWidth
+            | Property::Height
+            | Property::FontSize
+            | Property::Gap => match get_px(val) {
+                Some(px) if px >= 0.0 => Value::Length(px, Unit::Px),
+                _ => Value::Undefined,
+            },
+            Property::FlexGrow | Property::FlexShrink | Property::LineHeight => {
+                match val.parse::<f32>() {
+                    Ok(number) if number.is_finite() && number >= 0.0 => Value::Number(number),
+                    _ if property == Property::LineHeight => match get_px(val) {
+                        Some(px) if px >= 0.0 => Value::Length(px, Unit::Px),
+                        _ => Value::Undefined,
+                    },
+                    _ => Value::Undefined,
                 }
             }
-            Property::MarginTop => {
-                let px = get_px(val);
-                match px {
-                    Ok(px) => Value::Length(px, Unit::Px),
-                    Err(err) => Value::Keyword(val.to_string()),
-                }
+            Property::Top | Property::Right | Property::Bottom | Property::Left => {
+                get_px(val).map_or(Value::Undefined, |px| Value::Length(px, Unit::Px))
             }
-            Property::MarginLeft => {
-                let px = get_px(val);
-                match px {
-                    Ok(px) => Value::Length(px, Unit::Px),
-                    Err(err) => Value::Keyword(val.to_string()),
-                }
+            Property::Display | Property::BoxSizing | Property::Position | Property::Overflow => {
+                Value::Keyword(val.to_string())
             }
-            Property::MarginRight => {
-                let px = get_px(val);
-                match px {
-                    Ok(px) => Value::Length(px, Unit::Px),
-                    Err(err) => Value::Keyword(val.to_string()),
-                }
+            Property::BackgroundColor | Property::Color | Property::BorderColor => {
+                Color::new(val).map_or(Value::Undefined, Value::Color)
             }
-            Property::MarginBottom => {
-                let px = get_px(val);
-                match px {
-                    Ok(px) => Value::Length(px, Unit::Px),
-                    Err(err) => Value::Keyword(val.to_string()),
-                }
-            }
-            Property::Display => Value::Keyword(val.to_string()),
-            Property::Width => {
-                let px = get_px(val).unwrap();
-                Value::Length(px, Unit::Px)
-            }
-            Property::Height => {
-                let px = get_px(val).unwrap();
-                Value::Length(px, Unit::Px)
-            }
-            Property::FontSize => {
-                let px = get_px(val).unwrap();
-                Value::Length(px, Unit::Px)
-            }
-            Property::BackgroundColor => Value::Color(Color::new(val).unwrap()),
-            Property::Color => Value::Color(Color::new(val).unwrap()),
-            _ => Value::Undefined,
+            Property::Undefined => Value::Undefined,
         };
         Ok(Declaration { property, value })
     }
@@ -159,6 +160,8 @@ pub enum Value {
     Keyword(String),
     Color(Color),
     Length(f32, Unit),
+    Percentage(f32),
+    Number(f32),
     Undefined,
 }
 

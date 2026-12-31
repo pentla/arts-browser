@@ -2,6 +2,9 @@
 pub struct Element {
     pub element_data: ElementData,
     pub children: Vec<Element>,
+    pub script_src: Option<String>,
+    pub script_type: Option<String>,
+    pub script_module: Option<String>,
 }
 
 impl Element {
@@ -15,10 +18,22 @@ impl Element {
                 class: String::from(""),
             },
             children: vec![],
+            script_src: None,
+            script_type: None,
+            script_module: None,
         }
     }
     pub fn set_attr(self: &mut Self, key: &str, value: &str) {
         match key {
+            "src" if self.element_data.name == ElementType::Script => {
+                self.script_src = Some(value.into())
+            }
+            "type" if self.element_data.name == ElementType::Script => {
+                self.script_type = Some(value.into())
+            }
+            "data-module" if self.element_data.name == ElementType::Script => {
+                self.script_module = Some(value.into());
+            }
             "id" => self.element_data.id = value.to_string(),
             "class" => self.element_data.class = value.to_string(),
             _ => {}
@@ -40,6 +55,7 @@ pub enum ElementType {
     Body,
     Div,
     Span,
+    Script,
     P,
     H1,
     H2,
@@ -60,6 +76,7 @@ pub fn element_type(name: &str) -> ElementType {
         "html" => ElementType::Html,
         "body" => ElementType::Body,
         "div" => ElementType::Div,
+        "script" => ElementType::Script,
         "span" => ElementType::Span,
         "p" => ElementType::P,
         "h1" => ElementType::H1,

@@ -1,0 +1,95 @@
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT = _{ "//" ~ (!NEWLINE ~ ANY)* | "/*" ~ (!"*/" ~ ANY)* ~ "*/" }
+identifier = @{ (ASCII_ALPHA | "_" | "$") ~ (ASCII_ALPHANUMERIC | "_" | "$")* }
+string = @{ "\"" ~ ("\\" ~ ANY | !("\"" | NEWLINE) ~ ANY)* ~ "\""
+          | "'" ~ ("\\" ~ ANY | !("'" | NEWLINE) ~ ANY)* ~ "'" }
+binding_kind = @{ ("const" | "let" | "var") ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+declaration = { binding_kind ~ declarator ~ ("," ~ declarator)* }
+declarator = { identifier ~ ("=" ~ expression)? }
+sequence = { expression ~ ("," ~ expression)* }
+expression = { assignment_expression | ternary }
+assignment_expression = { postfix ~ assignment_operator ~ expression }
+assignment_operator = @{ ">>>=" | ">>=" | "<<=" | "&=" | "|=" | "^=" | "+=" | "-=" | "*=" | "/=" | "%=" | "=" ~ !"=" }
+ternary = { logical_or ~ ("?" ~ expression ~ ":" ~ expression)? }
+logical_or = { logical_and ~ (or_operator ~ logical_and)* }
+logical_and = { bit_or ~ (and_operator ~ bit_or)* }
+bit_or = { bit_xor ~ (bit_or_operator ~ bit_xor)* }
+bit_xor = { bit_and ~ (bit_xor_operator ~ bit_and)* }
+bit_and = { equality ~ (bit_and_operator ~ equality)* }
+bit_or_operator = @{ "|" ~ !("|" | "=") }
+bit_xor_operator = @{ "^" ~ !"=" }
+bit_and_operator = @{ "&" ~ !("&" | "=") }
+or_operator = { "||" }
+and_operator = { "&&" }
+equality = { comparison ~ (equality_operator ~ comparison)* }
+comparison = { shift ~ (comparison_operator ~ shift)* }
+shift = { sum ~ (shift_operator ~ sum)* }
+shift_operator = @{ (">>>" | ">>" | "<<") ~ !"=" }
+sum = { term ~ (add_operator ~ term)* }
+term = { unary ~ (multiply_operator ~ unary)* }
+unary = { prefix_update | postfix_update | unary_operator ~ unary | postfix }
+update_operator = { "++" | "--" }
+prefix_update = { update_operator ~ postfix }
+postfix_update = { postfix ~ update_operator }
+typeof_keyword = @{ "typeof" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+void_keyword = @{ "void" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+delete_keyword = @{ "delete" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+unary_operator = { delete_keyword | typeof_keyword | void_keyword | "!" | "~" | "+" | "-" }
+
+equality_operator = { "===" | "!==" | "==" | "!=" }
+in_keyword = @{ "in" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+instanceof_keyword = @{ "instanceof" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+comparison_operator = { instanceof_keyword | in_keyword | "<=" | ">=" | "<" | ">" }
+add_operator = { "+" | "-" }
+multiply_operator = { "*" | "/" | "%" }
+boolean = @{ ("true" | "false") ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+arguments = { "(" ~ (expression ~ ("," ~ expression)*)? ~ ")" }
+named_member = { "." ~ identifier }
+computed_member = { "[" ~ expression ~ "]" }
+postfix = { atom ~ (named_member | computed_member | arguments)* }
+object = { "{" ~ (property ~ ("," ~ property)* ~ ","?)? ~ "}" }
+property = { (identifier | string | number) ~ ":" ~ expression }
+null = @{ "null" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+regex_escape = _{ "\\" ~ !NEWLINE ~ ANY }
+regex_class = _{ "[" ~ (regex_escape | !("]" | NEWLINE) ~ ANY)* ~ "]" }
+regex_pattern = @{ (regex_escape | regex_class | !("/" | "[" | "\\" | NEWLINE) ~ ANY)+ }
+regex_flags = @{ ASCII_ALPHA* }
+regex_literal = ${ "/" ~ regex_pattern ~ "/" ~ regex_flags }
+array = { "[" ~ (expression ~ ("," ~ expression)* ~ ","?)? ~ "]" }
+new_keyword = @{ "new" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+constructor_target = { (identifier | "(" ~ sequence ~ ")") ~ (named_member | computed_member)* }
+construct = { new_keyword ~ constructor_target ~ arguments? }
+atom = _{ construct | array | regex_literal | function_expression | null | object | string | boolean | number | "(" ~ sequence ~ ")" | identifier }
+number = @{ "-"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT*)? ~ (("e" | "E") ~ ("+" | "-")? ~ ASCII_DIGIT+)? }
+conditional = { "if" ~ "(" ~ sequence ~ ")" ~ statement ~ ("else" ~ statement)? }
+block = { "{" ~ statement* ~ "}" }
+parameters = { (identifier ~ ("," ~ identifier)*)? }
+function_keyword = @{ "function" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+function = { function_keyword ~ identifier ~ "(" ~ parameters ~ ")" ~ block }
+function_expression = { function_keyword ~ identifier? ~ "(" ~ parameters ~ ")" ~ block }
+return_keyword = @{ "return" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+return_statement = { return_keyword ~ sequence? }
+throw_keyword = @{ "throw" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+throw_statement = { throw_keyword ~ sequence }
+try_statement = { "try" ~ block ~ (catch_clause ~ finally_clause? | finally_clause) }
+catch_clause = { "catch" ~ ("(" ~ identifier ~ ")")? ~ block }
+finally_clause = { "finally" ~ block }
+switch_statement = { "switch" ~ "(" ~ sequence ~ ")" ~ "{" ~ case_clause* ~ (default_clause ~ case_clause*)? ~ "}" }
+case_clause = { "case" ~ expression ~ ":" ~ statement* }
+default_clause = { "default" ~ ":" ~ statement* }
+break_keyword = @{ "break" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+break_statement = ${ break_keyword ~ ((" " | "\t")+ ~ identifier)? }
+default_keyword = @{ "default" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+labelled_statement = { !default_keyword ~ identifier ~ ":" ~ statement }
+continue_keyword = @{ "continue" ~ !(ASCII_ALPHANUMERIC | "_" | "$") }
+continue_statement = ${ continue_keyword ~ ((" " | "\t")+ ~ identifier)? }
+for_in_statement = { "for" ~ "(" ~ binding_kind? ~ identifier ~ in_keyword ~ sequence ~ ")" ~ statement }
+for_statement = { "for" ~ "(" ~ for_init ~ ";" ~ for_test ~ ";" ~ for_update ~ ")" ~ statement }
+for_init = { (declaration | sequence)? }
+for_test = { sequence? }
+for_update = { sequence? }
+while_statement = { "while" ~ "(" ~ sequence ~ ")" ~ statement }
+do_statement = { "do" ~ statement ~ "while" ~ "(" ~ sequence ~ ")" ~ ";"? }
+empty_statement = { ";" }
+statement = _{ empty_statement | for_in_statement | for_statement | while_statement | do_statement | switch_statement | try_statement | function | conditional | block | labelled_statement | (declaration | return_statement | throw_statement | break_statement | continue_statement | sequence) ~ (";" | &("}" | "case" | "default" | EOI)) }
+program = { SOI ~ statement* ~ EOI }

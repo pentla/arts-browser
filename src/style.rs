@@ -9,6 +9,7 @@ type PropertyMap = HashMap<String, Value>;
 pub enum Display {
     Inline,
     Block,
+    Flex,
     None,
 }
 
@@ -28,11 +29,22 @@ impl StyledNode<'_> {
         match self.value("display") {
             Some(Value::Keyword(s)) => match s.as_str() {
                 "block" => Display::Block,
+                "flex" => Display::Flex,
                 "inline" => Display::Inline,
                 "none" => Display::None,
                 _ => Display::Inline,
             },
-            _ => Display::Inline,
+            _ => match self.node.element_data.name {
+                ElementType::Html
+                | ElementType::Body
+                | ElementType::Div
+                | ElementType::P
+                | ElementType::H1
+                | ElementType::H2
+                | ElementType::H3
+                | ElementType::H4 => Display::Block,
+                _ => Display::Inline,
+            },
         }
     }
     pub fn lookup(&self, name: &str, fallback: &str, default: &Value) -> Value {
@@ -41,22 +53,17 @@ impl StyledNode<'_> {
     }
 }
 
-// 要素が一致するselectorを見つけたらtrue, そうでなければfalseを返す
 fn exist_match_selector(elem: &ElementData, selector: &Selector) -> bool {
-    if selector.element.is_some() && selector.element == Some(elem.name) {
-        return true;
-    }
-    if selector.id.is_some() && selector.id == Some(elem.id.clone()) {
-        return true;
-    }
-    if selector
-        .class
-        .iter()
-        .any(|class| elem.class.contains(class))
-    {
-        return true;
-    }
-    false
+    let has_selector =
+        selector.element.is_some() || selector.id.is_some() || !selector.class.is_empty();
+    has_selector
+        && selector.element.map_or(true, |name| name == elem.name)
+        && selector.id.as_ref().map_or(true, |id| id == &elem.id)
+        && selector.class.iter().all(|class| {
+            elem.class
+                .split_ascii_whitespace()
+                .any(|token| token == class)
+        })
 }
 
 type MatchedBlock<'a> = (Specificity, &'a Block);
@@ -65,8 +72,10 @@ fn match_block<'a>(elem: &ElementData, block: &'a Block) -> Option<MatchedBlock<
     block
         .selectors
         .iter()
-        .find(|selector| exist_match_selector(elem, *selector))
-        .map(|selector| (selector.specificity(), block))
+        .filter(|selector| exist_match_selector(elem, selector))
+        .map(Selector::specificity)
+        .max()
+        .map(|specificity| (specificity, block))
 }
 
 fn matching_blocks<'a>(elem: &ElementData, style_sheet: &'a StyleSheet) -> Vec<MatchedBlock<'a>> {
@@ -84,26 +93,67 @@ fn get_property_map(elem: &ElementData, style_sheet: &StyleSheet) -> PropertyMap
     blocks.sort_by(|&(a, _), &(b, _)| a.cmp(&b));
     for (_, block) in blocks {
         for declaration in &block.declarations {
-            values.insert(declaration.property.to_string(), declaration.value.clone());
+            if declaration.value != Value::Undefined {
+                let sides: &[&str] = match declaration.property {
+                    crate::css::Property::Margin => {
+                        &["margin-top", "margin-right", "margin-bottom", "margin-left"]
+                    }
+                    crate::css::Property::Padding => &[
+                        "padding-top",
+                        "padding-right",
+                        "padding-bottom",
+                        "padding-left",
+                    ],
+                    crate::css::Property::BorderWidth => &[
+                        "border-top-width",
+                        "border-right-width",
+                        "border-bottom-width",
+                        "border-left-width",
+                    ],
+                    _ => &[],
+                };
+                for side in sides {
+                    values.insert((*side).to_string(), declaration.value.clone());
+                }
+                values.insert(declaration.property.to_string(), declaration.value.clone());
+            }
         }
     }
     values
 }
 
 pub fn style_tree<'a>(root: &'a Element, style_sheet: &'a StyleSheet) -> StyledNode<'a> {
-    // textにCSSを直接指定できない(親タグに付与する)ため、textの場合は処理をスキップ
-    let specified: PropertyMap = match root.element_data.name {
+    style_subtree(root, style_sheet, &PropertyMap::new())
+}
+
+fn style_subtree<'a>(
+    root: &'a Element,
+    style_sheet: &'a StyleSheet,
+    parent_values: &PropertyMap,
+) -> StyledNode<'a> {
+    let mut specified_values = match root.element_data.name {
         ElementType::Text => HashMap::new(),
         _ => get_property_map(&root.element_data, style_sheet),
     };
+
+    for name in ["color", "font-size", "line-height"].iter() {
+        if let Some(value) = parent_values.get(*name) {
+            specified_values
+                .entry((*name).to_string())
+                .or_insert_with(|| value.clone());
+        }
+    }
+
+    let children = root
+        .children
+        .iter()
+        .map(|child| style_subtree(child, style_sheet, &specified_values))
+        .collect();
+
     StyledNode {
         node: root,
-        specified_values: specified,
-        children: root
-            .children
-            .iter()
-            .map(|child| style_tree(child, style_sheet))
-            .collect(),
+        specified_values,
+        children,
     }
 }
 
@@ -149,7 +199,7 @@ fn test_exist_match_selector() {
     // 一致するclassと一致しないclassがある場合
     selector.class = vec![String::from("test"), String::from("q")];
     let test2 = exist_match_selector(&test_element, &selector);
-    assert_eq!(test2, true);
+    assert_eq!(test2, false);
 
     // idが一致する場合
     selector.class = vec![];

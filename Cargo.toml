@@ -13,4 +13,8 @@ anyhow = "1.0"
 clap = { version = "3.0.0-beta.4", features = ["yaml"] }
 image = "0.23.14"
 regex = "1"
+indexmap = "1.7"
 fontdue = "0.5.2"
+[patch.crates-io]
+# fontdue 0.5.2 uses NonZeroU16 for glyph indices, including the missing-glyph index 0.
+fontdue = { path = "vendor/fontdue" }
